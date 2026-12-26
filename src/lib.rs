@@ -1,36 +1,12 @@
 // The README is the crate documentation, so its usage example runs as a doc test.
 #![doc = include_str!("../README.md")]
+#![no_std]
 #![warn(missing_docs)]
+// The audited unsafe core lives in `ring`; every unsafe site carries a SAFETY comment.
+// `cfg(loom)` is set only by `RUSTFLAGS="--cfg loom"`, which cargo does not know about.
+#![allow(unsafe_code, unexpected_cfgs)]
 
-use std::fmt;
+mod ring;
+mod sync;
 
-/// Why an input was rejected.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum Error {
-    /// The input is empty or holds only whitespace.
-    Blank,
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Blank => f.write_str("input is blank"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-/// Trims surrounding whitespace and lower-cases the text.
-///
-/// # Errors
-///
-/// Returns [`Error::Blank`] when nothing is left after trimming, instead of an empty string.
-pub fn normalize(input: &str) -> Result<String, Error> {
-    let trimmed = input.trim();
-    if trimmed.is_empty() {
-        return Err(Error::Blank);
-    }
-    Ok(trimmed.to_lowercase())
-}
+pub use ring::{Consumer, Producer, RingBuffer};

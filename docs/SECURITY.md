@@ -1,24 +1,28 @@
-# Security notes
+# Security
+
+## Scope
+
+The crate parses no input and does no I/O. Its risk is memory safety and data races in the `unsafe` core of `src/ring.rs`.
 
 ## Threat model
 
-`trysac-lockfree-ring-buffer` is a pure library without I/O. The main risks are:
+### Defended
 
-- **Supply chain**: a compromised dependency or CI action. Mitigation: standard library only,
-  `Cargo.lock` with crates.io checksums and `--locked` builds, `cargo-audit` (RustSec) and
-  OSV-Scanner in the gates, Dependabot weekly updates, actions pinned by commit SHA, minimal
-  workflow permissions.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` files are git-ignored.
-- **Insecure code**: memory unsafety, disabled TLS verification, command injection. Mitigation:
-  `unsafe_code = "deny"` and `undocumented_unsafe_blocks = "deny"` in `Cargo.toml`, clippy with `-D warnings`, and the factory's Semgrep
-  rules (`.semgrep/factory-rules.yml`, `nosemgrep` ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and return
-  explicit errors; never panic on input; never spawn a shell with untrusted data.
+| Risk | Mitigation |
+|---|---|
+| Data race on a slot | Single producer, single consumer; Release and Acquire pairs on `tail` and `head`; loom models for `N = 1` and `N = 2`. |
+| Second producer or consumer | `split(&mut self)` hands out one of each, neither is `Clone`, and `push` and `pop` take `&mut self`. |
+| Read of an uninitialised slot | A slot is read only while its position is in `[head, tail)`, which the producer initialised before publishing. |
+| Double drop or leak of queued items | The destructor drops exactly the positions in `[head, tail)`, once each; tests count drops. |
+| Index overflow | Positions stay in `[0, 2N)` and `N` is limited to `usize::MAX / 4` at compile time. |
+| Capacity zero | Compile-time error. |
 
-## Publishing
+### Not defended
 
-Releases are git tags; publishing to crates.io needs a registry token, which is never stored in the
-repository.
+- A panicking destructor of `T` while the buffer is dropped: the items after it are leaked, not double-dropped.
+- Real-time guarantees depend on the target platform's atomics; none are measured here.
+- Loom checks only one producer and one consumer with `N = 1` and `N = 2`.
 
-To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+## Audit surface
+
+There are four `unsafe` sites in `src/ring.rs`: the `Sync` impl (plus a `Send` impl under loom only), the slot write, the slot read and the drop of queued items. Each has a `SAFETY:` comment, checked by `tests/safety.rs`.

@@ -215,7 +215,47 @@ fn tests_gate() -> GateResult {
     println!("tests: line coverage {total:.1}% (minimum {MIN_COVERAGE:.0}%)");
     let mut doc = vec!["test", "--locked", "--doc"];
     doc.extend(feature_args());
-    run(&cargo, &doc)
+    run(&cargo, &doc)?;
+    loom_models(&cargo)
+}
+
+/// Runs every `tests/*.rs` file behind `#![cfg(loom)]`: without `--cfg loom` it compiles to zero tests and passes.
+fn loom_models(cargo: &str) -> GateResult {
+    for name in loom_tests(Path::new("tests")) {
+        let args = ["test", "--release", "--locked", "--test", &name];
+        println!("tests: loom models of tests/{name}.rs");
+        let status = Command::new(cargo)
+            .args(args)
+            .env("RUSTFLAGS", "--cfg loom")
+            .env("CARGO_TARGET_DIR", "target/loom")
+            .status()
+            .map_err(|err| format!("cannot run {cargo}: {err}"))?;
+        if !status.success() {
+            return Err(format!(
+                "the loom models of tests/{name}.rs failed ({status})"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// The names of the integration tests that only exist under `--cfg loom`, sorted.
+fn loom_tests(dir: &Path) -> Vec<String> {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "rs"))
+        .filter(|path| {
+            fs::read_to_string(path)
+                .is_ok_and(|text| text.lines().any(|line| line.trim() == "#![cfg(loom)]"))
+        })
+        .filter_map(|path| Some(path.file_stem()?.to_string_lossy().into_owned()))
+        .collect();
+    names.sort();
+    names
 }
 
 /// The line coverage percentage of a `cargo llvm-cov --json --summary-only` report.
@@ -522,6 +562,18 @@ mod tests {
                 "lodash@4.17.15 GHSA-29mw-wpgm-hmr9 (unknown)"
             ]
         );
+    }
+
+    #[test]
+    fn loom_tests_are_the_files_behind_the_loom_cfg() {
+        let dir = env::temp_dir().join(format!("fabrica-loom-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap_or_default();
+        fs::write(dir.join("model.rs"), "//! Models.\n#![cfg(loom)]\n").unwrap_or_default();
+        fs::write(dir.join("api.rs"), "// not #![cfg(loom)]\n").unwrap_or_default();
+        let found = loom_tests(&dir);
+        let _ = fs::remove_dir_all(&dir);
+        assert_eq!(found, ["model"]);
+        assert!(loom_tests(Path::new("no-such-folder")).is_empty());
     }
 
     #[test]

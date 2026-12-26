@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add a lock-free single-producer single-consumer `RingBuffer<T, N>` for `no_std` with a const capacity, `Producer` and `Consumer` endpoints, property tests against `VecDeque` and loom models of its memory ordering.
 - Initial project structure from the factory utility template.
