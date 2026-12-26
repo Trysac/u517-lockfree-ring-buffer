@@ -22,9 +22,10 @@ conformance = []
 [dependencies]
 
 [dev-dependencies]
-proptest = { version = "1", default-features = false, features = ["std"] }
+proptest = { version = ">=1,<2", default-features = false, features = ["std"] }
 
 [lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(loom)'] }
 unsafe_code = "deny"
 # missing_docs is set in src/lib.rs: here it would also apply to every test crate under tests/.
 
@@ -32,3 +33,6 @@ unsafe_code = "deny"
 undocumented_unsafe_blocks = "deny"
 all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
+
+[target."cfg(loom)".dependencies]
+loom = ">=0.7,<0.8"

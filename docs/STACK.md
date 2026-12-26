@@ -8,6 +8,7 @@
 | Cargo + Cargo.lock | Built-in dependency management with crates.io checksums; gates build with `--locked`. |
 | rustfmt + clippy | The canonical formatter and linter (`all` and `pedantic`, `-D warnings`). |
 | cargo test + proptest | Integration, doc and property-based tests. |
+| loom | Model checking of the one-producer, one-consumer interleavings under `--cfg loom`. |
 | cargo-llvm-cov | Line coverage from rustc's own instrumentation; runs on Linux, Windows and in containers. |
 | cargo-audit | RustSec advisories for every crate in `Cargo.lock`. |
 | Semgrep CE + OSV-Scanner | The factory's own rules; OSV advisories over `Cargo.lock`. |

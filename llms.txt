@@ -1,7 +1,6 @@
 # lockfree-ring-buffer
 
-> Lock-free single-producer single-consumer ring buffer for no_std Rust, with const capacity and its memory ordering model-checked by loom Rust crate `trysac-lockfree-ring-buffer`, library `lockfree_ring_buffer`, MIT licensed,
-> Rust >= 1.88 (edition 2024), standard library only.
+> Lock-free single-producer single-consumer ring buffer for no_std Rust, with const capacity and a memory ordering checked by loom. Rust crate `trysac-lockfree-ring-buffer`, library `lockfree_ring_buffer`, MIT licensed, Rust >= 1.88 (edition 2024), standard library only.
 
 ## Docs
 
@@ -9,6 +8,7 @@
 - [AGENTS](AGENTS.md): commands, folder map, conventions, limits
 - [Architecture](docs/ARCHITECTURE.md): shape of the crate and its public API
 - [Testing](docs/TESTING.md): how to run and extend the tests
+- [Security](docs/SECURITY.md): threat model and limits
 
 ## Optional
 
