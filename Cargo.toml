@@ -1,0 +1,34 @@
+# Factory-owned file: agents must not edit it. Dependencies are added by the factory (`cargo add`).
+[package]
+name = "trysac-lockfree-ring-buffer"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Lock-free single-producer single-consumer ring buffer for no_std Rust, with const capacity and its memory ordering model-checked by loom"
+license = "MIT"
+repository = "https://github.com/Trysac/u517-lockfree-ring-buffer"
+readme = "README.md"
+# The gate tooling and the factory's files are not part of the published crate.
+exclude = ["scripts/", ".github/", ".semgrep/", "fabrica.json", "docs-manifest.json"]
+
+[lib]
+name = "lockfree_ring_buffer"
+path = "src/lib.rs"
+
+[features]
+# CI-only conformance tier: tests behind `#![cfg(feature = "conformance")]` run only when FABRICA_CI=1.
+conformance = []
+
+[dependencies]
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[lints.rust]
+unsafe_code = "deny"
+# missing_docs is set in src/lib.rs: here it would also apply to every test crate under tests/.
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
